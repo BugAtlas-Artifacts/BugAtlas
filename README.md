@@ -10,20 +10,22 @@ Results: <https://bugatlas-artifacts.github.io/>
 
 ## How it works
 
-1. **Infer** a specification from the fix (`bugatlas/infer.py`).
-   - *Explain*: an agent writes the conditions under which this kind of bug is present, each supported by a verbatim
+![The workflow of BugAtlas](figs/workflow.png)
+
+1. **Specification generalization** (`bugatlas/infer.py`).
+   - *Core condition extraction*. Explain: an agent writes the conditions under which this kind of bug is present, each supported by a verbatim
      quote from the code.
-   - *Reduce*: each condition is removed in turn. The one that distinguishes the code before and after the fix, while
+     Reduce: each condition is removed in turn. The one that distinguishes the code before and after the fix, while
      the others together do not, is the core condition. The others are set aside.
-   - *Explore*: an agent rewrites the core condition without the names of the seed's code elements and searches the
+   - *Related region exploration* (Explore): an agent rewrites the core condition without the names of the seed's code elements and searches the
      repository for other locations where some entity does the same thing.
-   - *Generalize*: an agent writes the triggers and one semantic constraint that cover the seed and these locations.
+   - *Specification generation* (Generalize): an agent writes the triggers and one semantic constraint that cover the seed and these locations.
      The constraint may not name identifiers private to the seed file, and must still distinguish the fix.
-2. **Refine** it with dry runs (`bugatlas/refine.py`). A validator labels the reports on sampled files, and an agent
+2. **Iterative specification refinement** with dry runs (`bugatlas/refine.py`). A validator labels the reports on sampled files, and an agent
    revises the specification when a labeled place, or the seed bug itself, is judged wrongly. A revision is kept only
    if it does better on everything labeled so far and is not overfitted. The conditions set aside in step 1 can be
    added back here to remove false positives.
-3. **Detect** (`bugatlas/detect.py`): the triggers select files, an agent checks every constraint in each file, and a
+3. **Detection** (`bugatlas/detect.py`): the triggers select files, an agent checks every constraint in each file, and a
    validator that does not see the specification checks each report.
 
 ## Requirements
@@ -109,5 +111,6 @@ bugatlas/
 └── patches.py    reading fixes
 prompts/          one file per agent
 data/             the 50 Linux seed fixes
+figs/             the workflow figure
 tests/
 ```
