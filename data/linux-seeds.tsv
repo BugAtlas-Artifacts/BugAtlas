@@ -1,0 +1,51 @@
+case	fix	scan_dir	category	subject
+1	47c3e06ed95aa9b74932dbc6b23b544f644faf84	drivers/spi/	Error Handling	spi: tegra210-quad: Fix missin IRQ check in tegra_qspi_probe
+2	fc7f750dc9d102c1ed7bbe4591f991e770c99033	drivers/staging/	Memory Safety	staging: gdm724x: fix use after free in gdm_lte_rx()
+3	41f00e6e9e55546390031996b773e7f3c1d95928	drivers/usb/	Memory Safety	usb: usb251xb: fix to avoid potential NULL pointer dereference
+4	7c6daeaf0a72b4d25427df0348ad58b878a55ce3	drivers/pinctrl/	Resource Management	pinctrl: nomadik: fix possible object reference leak
+5	0f7ba7bc46fa0b574ccacf5672991b321e028492	drivers/net/	Resource Management	net/sonic: Fix some resource leaks in error handling paths
+6	8844f0aa8dc42f54dc278c8d4ecbf32e92f2d6f1	drivers/ata/	Error Handling	ata: pata_parport: Fix ida_alloc return value error check
+7	929b22e669b15fc9a2ab110ea27f0c489ed92beb	drivers/usb/	Resource Management	usb: misc: eud: Fix an error handling path in eud_probe()
+8	e4c72c06c367758a14f227c847f9d623f1994ecf	drivers/i2c/	Memory Safety	i2c: Fix a potential use after free
+9	02c652f5465011126152bbd93b6a582a1d0c32f1	drivers/net/	Wrong Logic	net: dsa: sja1105: hide all multicast addresses from "bridge fdb show"
+10	5ed79863fae5c06eb33f5cd6b6bdf22dd7089392	drivers/pinctrl/	Configuration	pinctrl: qcom: pinctrl-sm7150: Fix sdc1 and ufs special pins regs
+11	2a6d8f2de2224ac46df94dc40f43f8b9701f6703	drivers/net/	Wrong Logic	ice: fix 200G PHY types to link speed mapping
+12	c6a1fd910d1bf8a0e3db7aebb229e3c81bc305c4	drivers/acpi/	Configuration	ACPI: resource: Honor MADT INT_SRC_OVR settings for IRQ1 on AMD Zen
+13	8b694b405a84696f1d964f6da7cf9721e68c4714	drivers/accel/	Resource Management	accel/ivpu: Fix page fault in ivpu_bo_unbind_all_bos_from_context()
+14	c92d6089d8ad7d4d815ebcedee3f3907b539ff1f	drivers/net/	Concurrency	net: cadence: macb: Fix a possible deadlock in macb_halt_tx.
+15	6177c97fb6f05bf0473a2806e3bece7e77693209	drivers/net/	Resource Management	wifi: ath12k: fix cleanup path after mhi init
+16	f8160d3b35fc94491bb0cb974dbda310ef96c0e2	drivers/i2c/	Wrong Logic	i2c: ocores: generate stop condition after timeout in polling mode
+17	881d5094b138d002aab14922d41ec2058b9570c7	drivers/soc/	Configuration	soc: mediatek: mtk-mmsys: Fix MT8188 VDO1 DPI1 output selection
+18	014bcf41d946b36a8f0b8e9b5d9529efbb822f49	drivers/usb/	Memory Safety	USB: usb-storage: Prevent divide-by-0 error in isd200_ata_command
+19	3cafcc93cfefd799a48c72d8851ba54231da7d2a	drivers/gpu/	Memory Safety	drm/amd/display: Clear phantom stream count and plane count
+20	ea315f98e5d6d3191b74beb0c3e5fc16081d517c	drivers/gpu/	Configuration	drm/i915/gt: Do not generate the command streamer for all the CCS
+21	a88f9ed63b3cec761b04cba8104b2d0b2b66b25d	drivers/gpu/	Configuration	drm/imx/dcss: include drm/drm_bridge.h header
+22	92f02efa1d86d7dcaef7f38a5fe3396c4e88a93c	drivers/usb/	Wrong Logic	usb: cdns3: fix iso transfer error when mult is not zero
+23	099a60cca1b84e60fdaefcd5d93736de9dba9cf9	drivers/remoteproc/	Error Handling	remoteproc: imx_dsp_rproc: Fix NULL vs IS_ERR() bug in imx_dsp_rproc_add_carveout()
+24	1d2eabb6616433ccaa13927811bdfa205e91ba60	drivers/gpu/	Wrong Logic	drm/imagination: Fix timestamps in firmware traces
+25	c07edf915ece65ce11a765bf4f9f0a1000bb7a33	drivers/gpu/	Error Handling	drm/amdgpu: fix return value check in kfd
+26	49b9258b05b97c6464e1964b6a2fddb3ddb65d17	drivers/crypto/	Configuration	crypto: qce - fix priority to be less than ARMv8 CE
+27	9a6c0e28e215535b2938c61ded54603b4e5814c5	drivers/hid/	Wrong Logic	HID: wacom: Use ktime_t rather than int when dealing with timestamps
+28	96fa9ec477ff60bed87e1441fd43e003179f3253	drivers/gpio/	Error Handling	gpiolib: don't bail out if get_direction() fails in gpiochip_add_data()
+29	a3483ee7e6a7f2d12b5950246f4e0ef94f4a5df0	drivers/cxl/	Concurrency	cxl/region: Fix a race condition in memory hotplug notifier
+30	6fb075fca63c3486612986eeff84ed4179644038	drivers/mtd/	Wrong Logic	mtd: rawnand: Ensure all continuous terms are always in sync
+31	a85df8c7b5ee2d3d4823befada42c5c41aff4cb0	drivers/gpu/	Error Handling	drm/tegra: Fix NULL vs IS_ERR() check in probe()
+32	5363fc488da579923edf6a2fdca3d3b651dd800b	drivers/infiniband/	Memory Safety	RDMA/bnxt_re: Properly order ib_device_unalloc() to avoid UAF
+33	c9f7cb5b2bc968adcdc686c197ed108f47fd8eb0	drivers/md/	Resource Management	md: don't leave 'MD_RECOVERY_FROZEN' in error path of md_set_readonly()
+34	0e33e0f339b91eecd9558311449a3d1e728722d4	drivers/gpu/	Configuration	drm/amdgpu/hdp5: use memcfg register to post the write for HDP flush
+35	7e8a56c703c67bfa8d3f71a0c1c297bb1252b897	drivers/gpu/	Configuration	drm/rockchip: vop2: Add check for 32 bpp format for rk3588
+36	df606be44c168417604a708e3d895f94b262d407	drivers/gpu/	Configuration	drm/imx: legacy-bridge: add MODULE_DESCRIPTION
+37	41f5a0973259db9e4e3c9963d36505f80107d1a0	drivers/usb/	Configuration	USB: dwc3: qcom: fix wakeup after probe deferral
+38	1c35f1ed1fe3c649f8c16214d0d3dd828b5265d9	drivers/gpu/	Wrong Logic	drm/xe: Use the filelist from drm for ccs_mode change
+39	0e33ac9c3ffe5e4f55c68345f44cea7fec2fe750	drivers/cxl/	Concurrency	cxl/memdev: Hold region_rwsem during inject and clear poison ops
+40	d8b228318935044dafe3a5bc07ee71a1f1424b8d	drivers/net/	Memory Safety	net: usb: smsc75xx: Limit packet length to skb->len
+41	7a1aba89ac54ccf6cad23a91a34c0ab24b1d7997	drivers/net/	Concurrency	ice: dpll: fix initial lock status of dpll
+42	394ae0603a6764d36437a26c097ef549e0eee1ff	drivers/gpu/	Memory Safety	drm/amdgpu: fix visible VRAM handling during faults
+43	f3e58d8e154dae5015c7400812c80789589fc36e	drivers/gpu/	Resource Management	drm/amdgpu: Fix memory leak in amdgpu_ctx_mgr_entity_fini
+44	695bfba7ca781dd41b5225148cc8cebd74c553c2	drivers/net/	Wrong Logic	wifi: mt76: mt7925: fix typo in mt7925_init_he_caps
+45	f305a7b6ca21a665e8d0cf70b5936991a298c93c	drivers/scsi/	Resource Management	scsi: mpi3mr: Fix throttle_groups memory leak
+46	c9501d268944d6c0475ecb3e740a084a7da9cbfe	drivers/pci/	Memory Safety	PCI: endpoint: Fix double free in __pci_epc_create()
+47	ad8ebf12217e451cd19804b1c3e97ad56491c74a	drivers/gpu/	Concurrency	drm/i915/gt: Ensure memory quiesced before invalidation
+48	6de283b96b31b4890e3ee8c86caca2a3a30d1011	drivers/leds/	Configuration	leds: turris-omnia: Do not use SMBUS calls
+49	36bbaec460db0fb2f6d2641470b4a6f3891a492a	drivers/pmdomain/	Configuration	pmdomain: renesas: rcar-sysc: Don't keep unused PM domains powered-on
+50	409f45387c937145adeeeebc6d6032c2ec232b35	drivers/iommu/	Concurrency	x86/sev: Fix broken SNP support with KVM module built-in
