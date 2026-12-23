@@ -84,10 +84,11 @@ class Detector:
         return {p: r for p, r, e in results if e is None}, {p: e for p, _, e in results if e is not None}
 
 
-def validate(agent, place, tree):
-    """Whether a reported bug can really occur. The validator sees the report only, not the specification."""
+def validate(agent, place, tree, *, rules="validate.md", sample=0):
+    """Whether a reported bug can really occur. The validator sees the report only, not the specification. The dry runs
+    use the rules of validate_refine.md, which also say which triggers count."""
     report = json.dumps({k: place.get(k) for k in ("file", "line", "comment")}, indent=2)
-    prompt = f"""{(PROMPTS / "validate.md").read_text()}
+    prompt = f"""{(PROMPTS / rules).read_text()}
 
 ---
 
@@ -102,7 +103,8 @@ open `{place["file"]}` around line {place["line"]},
 trace callers and data flow as the rubric requires, then output your verdict in
 the exact JSON format specified above.
 """
-    return agent.ask("validate", prompt, tree=tree, check=need(lambda a: a.get("verdict") in VERDICTS, "verdict"))
+    return agent.ask("validate", prompt, tree=tree, sample=sample,
+                     check=need(lambda a: a.get("verdict") in VERDICTS, "verdict"))
 
 
 def detect_bugs(agent, tree, spec, *, scan_dir, extensions, workers, max_files, rng_seed, used_files=()):

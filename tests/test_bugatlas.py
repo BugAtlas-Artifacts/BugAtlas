@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 import bugatlas.__main__ as cli
+from bugatlas import refine
 from bugatlas.agent import Agent, BadAnswer, CallFailed, escaped_paths
 from bugatlas.csource import block_range, changed_ranges, file_functions, functions_at
 from bugatlas.detect import detect_bugs
@@ -44,6 +45,8 @@ class Model:
              "together": "Below is a set of conditions", "explore": "Below is the core condition",
              "generalize": "Write one reusable bug detection spec", "detect": "Look for instances of the bug class",
              "same_class": "Decide whether a confirmed bug", "refine": "Revise a bug detection spec",
+             "search_file": "Look in the target file for bugs of the same class",
+             "search_directory": "Search a directory of the repository for bugs",
              "overfit": "Review a proposed revision", "validate": "# Linux Bug Report Validator"}
 
     def __init__(self):
@@ -99,6 +102,11 @@ class Model:
 
     def same_class(self, p, cwd):
         return {"same_class": True, "reason": "same"}
+
+    def search_file(self, p, cwd):
+        return {"places": []}
+
+    search_directory = search_file
 
     def refine(self, p, cwd):
         return {"spec": p["spec"], "rationale": "none"}
@@ -240,6 +248,26 @@ class RefineTest(Base):
             {"line": 5, "comment": "leak", "checks": [{"condition": int(i), "holds": True} for i in p["conditions"]]}]}
         self.model.overrides["validate"] = lambda p, cwd: {"verdict": verdict, "reason": "r", "evidence": "e"}
 
+    def another_api(self, name, **options):
+        """t.c uses another API and is wrong; only the searches can find it. `name` gives the name of each proposal; the
+        detector reports t.c only with the specification called "loose"."""
+        self.put("drivers/y/t.c", driver("t", fixed=False, api="res_take"))
+        self.put("drivers/x/a.c", driver("a", fixed=False))
+        self.commit("bug")
+        self.put("drivers/x/a.c", driver("a"))
+        self.fix = self.commit("a: fix reference leak again")
+        wide = dict(SPEC, syntactic_specification=[r"res_(get|take)\s*\("])
+        detect = self.model.detect
+        self.model.overrides.update(
+            search_file=lambda p, cwd: {"places": [
+                {"line": 5, "comment": "leak"}] if p["path"] == "drivers/y/t.c" else []},
+            detect=lambda p, cwd: detect(p, cwd) if p["path"] == "drivers/x/a.c" or p["name"] == "loose" else {
+                "places": []},
+            refine=lambda p, cwd: {"spec": dict(wide, name=name()), "rationale": "r"})
+        refiner = self.refiner(**dict({"sample_size": 1}, **options))
+        refiner.explored = {"drivers/y/t.c"}
+        return refiner
+
     def test_a_better_revision_is_accepted_and_keeps_the_set_aside_conditions(self):
         self.report_everything()
         everything = self.model.overrides["detect"]
@@ -256,14 +284,17 @@ class RefineTest(Base):
 
     def test_rejected_revisions_keep_the_specification(self):
         self.report_everything()
+        self.model.overrides["refine"] = lambda p, cwd: {"spec": dict(SPEC, scope="other")}
+        general = dict(self.model.overrides)
         for stage, answer, text in (
                 ("overfit", {"verdict": "reject", "reason": "names a case"}, "overfitting"),
                 ("refine", {"spec": dict(SPEC, syntactic_specification=["("])}, "invalid regex"),
-                ("refine", {"spec": dict(SPEC, name="same")}, "not better")):
+                ("refine", {"spec": dict(SPEC, name="same")}, "unchanged"),
+                ("refine", {"spec": dict(SPEC, scope="same")}, "not better")):
             with self.subTest(text):
                 self.model.overrides[stage] = lambda p, cwd: answer
                 spec, result = self.refiner(max_revisions=1).run(SPEC)
-                del self.model.overrides[stage]
+                self.model.overrides = dict(general)
                 self.assertEqual((SPEC, "not_converged"), (spec, result["status"]))
                 self.assertIn(text, result["rounds"][0]["proposals"][0]["rejected"])
                 self.assertIn(text, self.model.payloads("refine")[-1]["rejected"][0])
@@ -278,8 +309,60 @@ class RefineTest(Base):
 
     def test_rounds_without_reports(self):
         self.assertEqual("exhausted", self.refiner(sample_size=2).run(SPEC)[1]["status"])
-        _, result = self.refiner(sample_size=1, max_revisions=1).run(SPEC)
+        refiner = self.refiner(sample_size=1, max_revisions=2)
+        self.addCleanup(setattr, refine, "SEARCH_FILES", refine.SEARCH_FILES)
+        refine.SEARCH_FILES = 0
+        _, result = refiner.run(SPEC)
         self.assertEqual(("no_reports", 2), (result["status"], len(result["rounds"])))
+
+    def test_a_missed_bug_widens_the_specification(self):
+        spec, result = self.another_api(lambda: "loose").run(SPEC)
+        self.assertEqual(("loose", "converged"), (spec["name"], result["status"]))
+        self.assertEqual([("seed", True), ("probe", True)], [(c["origin"], c["bug"]) for c in result["cases"]])
+        self.assertEqual(["syntactic", "semantic"], self.model.payloads("refine")[0]["failures"][0]["layers"])
+        for stage in ("search_file", "search_directory", "same_class"):  # the specification is never shown
+            self.assertTrue(self.model.payloads(stage))
+            self.assertTrue(all("known_bug" in p and "spec" not in p for p in self.model.payloads(stage)))
+
+    def test_proposals_go_on_after_a_rejection_and_say_why(self):
+        names = iter(["strict", "strict again", "loose"])
+        spec, _ = self.another_api(lambda: next(names)).run(SPEC)
+        self.assertEqual("loose", spec["name"])
+        payloads = self.model.payloads("refine")
+        self.assertEqual([0, 1, 2], [len(p.get("rejected", [])) for p in payloads])
+        self.assertIn("not reported by the reviewer", payloads[-1]["rejected"][-1])
+        self.assertEqual("same", payloads[-1]["failures"][0]["why_same_class"])
+        judged = self.model.payloads("overfit")
+        self.assertTrue(all(p["known_bug"] == payloads[-1]["seed"] for p in judged))
+        self.assertTrue(all(q["why_same_class"] == "same" for p in judged for q in p["places"]))
+
+    def test_the_directory_search_adds_missed_bugs(self):
+        refiner = self.another_api(lambda: "loose")
+        refiner.explored = set()  # t.c must come from the directory search
+        found = [{"file": f, "line": 5, "comment": "leak"}
+                 for f in ("drivers/y/t.c", "drivers/x/a.c", "../x.c", "sound/n.c", "drivers/x/none.c")]
+        self.model.overrides.update(search_file=lambda p, cwd: {"places": []},
+                                    search_directory=lambda p, cwd: {"places": found})
+        record = refiner.dry_run(dict(SPEC, syntactic_specification=["no_such_call"]))
+        self.assertEqual(["drivers/y/t.c:5"], record["search"]["directory_places"])
+        self.assertEqual([("probe", True)], [(c["origin"], c["bug"]) for c in refiner.cases[1:]])
+
+    def test_an_empty_sample_does_not_end_the_run_while_the_search_finds_places(self):
+        refiner, places = self.another_api(lambda: "loose"), iter(["drivers/x/b.c", "drivers/y/t.c"])
+        refiner.explored = set()
+        self.model.overrides.update(
+            search_file=lambda p, cwd: {"places": []},
+            search_directory=lambda p, cwd: {"places": [{"file": f, "line": 5, "comment": "leak"}
+                                                        for f in [next(places, None)] if f]},
+            validate=lambda p, cwd: {"verdict": "UNCERTAIN", "reason": "r", "evidence": "e"})
+        _, result = refiner.run(dict(SPEC, syntactic_specification=[r"\ba_probe\b"]))
+        self.assertEqual(("exhausted", 3), (result["status"], len(result["rounds"])))
+
+    def test_labels_need_two_agreeing_validations(self):
+        refiner, votes = self.another_api(lambda: "loose"), iter(["TP", "FP"])
+        self.model.overrides["validate"] = lambda p, cwd: {"verdict": next(votes), "reason": "r", "evidence": "e"}
+        self.assertEqual(["SPLIT"], [j["verdict"] for j in refiner.dry_run(SPEC)["judged"]])
+        self.assertEqual(1, len(refiner.cases))
 
     def test_confirmed_reports_of_the_same_class_converge(self):
         self.report_everything("TP")
@@ -345,6 +428,10 @@ class HelperTest(Base):
         events = [use("Read", file_path="ok.c"), use("Read", file_path="../secret"), use("Glob", pattern="/etc/**"),
                   use("Bash", command="ls"), use("Read", "9", file_path="/denied"), denied]
         self.assertEqual(["../secret", "/etc/**", "tool Bash"], escaped_paths(events, self.base))
+        stored = "/h/.claude/projects/{}/34e8f867-2d13-47da-92e1-f9f6ba016c4e/tool-results/t_01.txt"
+        own = "".join(c if c.isalnum() else "-" for c in str(self.base))
+        self.assertEqual([], escaped_paths([use("Read", file_path=stored.format(own))], self.base))
+        self.assertEqual(1, len(escaped_paths([use("Read", file_path=stored.format("-other"))], self.base)))
 
     def test_c_source(self):
         seed, tree, fixed = self.seed_and_trees()

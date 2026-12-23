@@ -34,6 +34,13 @@ def build_prompt(names, payload):
         payload, ensure_ascii=False)
 
 
+def own_result(path, root):
+    """A long tool result of this very session, which the client stores in a file for the agent to read."""
+    project = re.sub(r"[^A-Za-z0-9]", "-", str(root))
+    return re.search(r"/\.claude/projects/" + re.escape(project) + r"/[0-9a-f-]{36}/tool-results/[\w.-]+$",
+                     path) is not None
+
+
 def escaped_paths(events, root):
     """Paths outside the snapshot that the agent opened. Denied attempts revealed nothing."""
     root = Path(root).resolve()
@@ -59,7 +66,7 @@ def escaped_paths(events, root):
             values = [args.get("file_path"), args.get("path")]
             if block["name"] == "Glob":
                 values.append(args.get("pattern"))
-            found.extend(v for v in values if isinstance(v, str) and v and outside(v))
+            found.extend(v for v in values if isinstance(v, str) and v and outside(v) and not own_result(v, root))
     return found
 
 
