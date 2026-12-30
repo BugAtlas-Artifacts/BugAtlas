@@ -40,9 +40,6 @@ constraints** (natural-language conditions that must all hold for a place to be 
   headless run with read-only tools, confined to a snapshot of the source tree without its Git history. The default is
   `claude-sonnet-5-5` with effort `high`.
 
-Model calls cost money: inferring and refining one specification took about $13 on average, and detection with it
-about $4.5. Collecting the names declared in a large driver directory can take several GB of memory per fix.
-
 ## Usage
 
 ```bash
